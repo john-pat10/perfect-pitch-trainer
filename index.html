@@ -10,10 +10,12 @@
     --bg: #0f1220;
     --panel: #1a1e33;
     --panel-2: #232849;
+    --line: #2a2f52;
     --accent: #7c6cf0;
     --accent-2: #4fd1c5;
     --good: #45c97a;
     --bad: #e5554f;
+    --gold: #f5c542;
     --text: #f3f3f8;
     --muted: #9aa0bd;
     --white-key: #f5f5fa;
@@ -22,6 +24,7 @@
     --black-key-dim: #12131c;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -32,10 +35,7 @@
     justify-content: center;
     padding: 24px 16px 60px;
   }
-  .app {
-    width: 100%;
-    max-width: 720px;
-  }
+  .app { width: 100%; max-width: 720px; }
   h1 {
     font-size: 1.5rem;
     font-weight: 700;
@@ -50,39 +50,74 @@
     text-align: center;
     color: var(--muted);
     font-size: 0.9rem;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
   }
+  button { font-family: inherit; }
+
+  /* ---------- Rank / XP ---------- */
+  .rank {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .rank-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .rank-name { font-weight: 800; font-size: 1rem; }
+  .rank-xp { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .bar {
+    height: 8px;
+    background: var(--panel-2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar > div {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+
   .stats-row {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   .stat {
     background: var(--panel);
     border-radius: 14px;
-    padding: 12px 8px;
+    padding: 10px 8px;
     text-align: center;
-    border: 1px solid #2a2f52;
+    border: 1px solid var(--line);
   }
   .stat .num {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
     font-weight: 800;
     color: var(--accent-2);
     line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
   .stat .label {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     margin-top: 2px;
   }
+
   .panel {
     background: var(--panel);
     border-radius: 18px;
     padding: 18px;
-    border: 1px solid #2a2f52;
+    border: 1px solid var(--line);
     margin-bottom: 16px;
   }
   .controls {
@@ -90,7 +125,6 @@
     flex-wrap: wrap;
     gap: 14px;
     justify-content: center;
-    margin-bottom: 4px;
   }
   .control-group {
     display: flex;
@@ -98,7 +132,7 @@
     gap: 6px;
     align-items: center;
   }
-  .control-group label.title {
+  .control-group .title {
     font-size: 0.72rem;
     color: var(--muted);
     text-transform: uppercase;
@@ -122,10 +156,9 @@
     transition: all 0.15s;
     font-weight: 600;
   }
-  .segmented button.active {
-    background: var(--accent);
-    color: white;
-  }
+  .segmented button.active { background: var(--accent); color: white; }
+  .mode-tabs { display: flex; justify-content: center; margin-bottom: 16px; }
+  .mode-tabs .segmented button { padding: 9px 18px; font-size: 0.9rem; }
   select {
     background: var(--panel-2);
     color: var(--text);
@@ -134,12 +167,71 @@
     padding: 7px 10px;
     font-size: 0.82rem;
     font-weight: 600;
+    font-family: inherit;
   }
-  .play-area {
-    text-align: center;
-    padding: 28px 0 20px;
+
+  /* ---------- Level select ---------- */
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 10px;
   }
-  #playBtn {
+  .level-card {
+    background: var(--panel-2);
+    border: 1px solid #333a66;
+    border-radius: 14px;
+    padding: 12px 10px;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .level-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent); }
+  .level-card:disabled { opacity: 0.45; cursor: not-allowed; }
+  .level-card.next { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124,108,240,0.25); }
+  .level-card .lv-num { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .level-card .lv-name { font-weight: 700; font-size: 0.92rem; margin: 2px 0 4px; }
+  .level-card .lv-desc { font-size: 0.72rem; color: var(--muted); min-height: 2.2em; line-height: 1.25; }
+  .level-card .lv-stars { margin-top: 6px; font-size: 0.95rem; letter-spacing: 2px; }
+  .star-on { color: var(--gold); }
+  .star-off { color: #454b73; }
+  .section-title { font-weight: 700; margin: 0 0 4px; font-size: 1rem; }
+  .section-sub { color: var(--muted); font-size: 0.8rem; margin: 0 0 14px; }
+
+  /* ---------- Level HUD ---------- */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .hud-title { font-weight: 700; font-size: 0.95rem; }
+  .hud-title small { display: block; color: var(--muted); font-weight: 500; font-size: 0.74rem; }
+  .hearts { font-size: 1.2rem; letter-spacing: 3px; white-space: nowrap; }
+  .heart-off { opacity: 0.2; filter: grayscale(1); }
+  .hud-bottom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-bottom .bar { flex: 1; }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+  }
+
+  /* ---------- Play area ---------- */
+  .play-area { text-align: center; padding: 26px 18px 20px; }
+  .primary-btn {
     background: linear-gradient(135deg, var(--accent), #5a4fd6);
     border: none;
     color: white;
@@ -151,10 +243,20 @@
     box-shadow: 0 8px 24px rgba(124,108,240,0.35);
     transition: transform 0.1s;
   }
-  #playBtn:active { transform: scale(0.97); }
-  #playBtn:disabled { opacity: 0.5; cursor: default; }
+  .primary-btn:active { transform: scale(0.97); }
+  .primary-btn:disabled { opacity: 0.5; cursor: default; }
+  .secondary-btn {
+    background: var(--panel-2);
+    border: 1px solid #3a3f5c;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 12px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
   .feedback {
-    min-height: 32px;
+    min-height: 28px;
     text-align: center;
     font-weight: 700;
     font-size: 1.05rem;
@@ -162,51 +264,67 @@
   }
   .feedback.correct { color: var(--good); }
   .feedback.wrong { color: var(--bad); }
-  .note-count-hint {
+  .hint {
     text-align: center;
     color: var(--muted);
     font-size: 0.8rem;
-    margin-top: -4px;
+    min-height: 1.2em;
+    margin-top: 8px;
   }
+
+  /* ---------- Result ---------- */
+  .result { text-align: center; padding: 30px 18px; }
+  .result h2 { margin: 0 0 6px; font-size: 1.4rem; }
+  .result .big-stars { font-size: 2.6rem; letter-spacing: 6px; margin: 8px 0; }
+  .result p { color: var(--muted); margin: 4px 0; font-size: 0.9rem; }
+  .result .xp-gain { color: var(--accent-2); font-weight: 800; font-size: 1.1rem; margin: 10px 0 2px; }
+  .result .rank-up { color: var(--gold); font-weight: 700; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+  .result-actions .primary-btn { padding: 12px 26px; font-size: 0.9rem; }
+
+  /* ---------- Keyboard ---------- */
   .keyboard {
-    position: relative;
     display: flex;
     justify-content: center;
     padding: 10px 0 6px;
     user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
   }
-  .keys-inner {
-    position: relative;
-    display: flex;
-  }
+  .keys-inner { position: relative; display: flex; }
   .white-key, .black-key {
-    border: 1px solid #2a2f52;
+    border: 1px solid var(--line);
     cursor: pointer;
     transition: background 0.1s, transform 0.05s;
     display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    font-size: 0.65rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    font-size: 0.68rem;
     font-weight: 700;
     padding-bottom: 6px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .white-key kbd, .black-key kbd {
+    font-family: inherit;
+    font-size: 0.58rem;
+    font-weight: 600;
+    opacity: 0.45;
+    margin-top: 2px;
   }
   .white-key {
-    width: 40px;
-    height: 140px;
+    width: 44px;
+    height: 150px;
     background: var(--white-key);
     color: #444;
     border-radius: 0 0 6px 6px;
     position: relative;
     z-index: 1;
   }
-  .white-key.disabled {
-    background: var(--white-key-dim);
-    color: #6a6f8f;
-    cursor: not-allowed;
-  }
+  .white-key.disabled { background: var(--white-key-dim); color: #6a6f8f; cursor: not-allowed; }
   .black-key {
-    width: 26px;
-    height: 88px;
+    width: 28px;
+    height: 94px;
     background: var(--black-key);
     color: #ccc;
     border-radius: 0 0 5px 5px;
@@ -214,30 +332,33 @@
     z-index: 2;
     top: 0;
   }
-  .black-key.disabled {
-    background: var(--black-key-dim);
-    color: #555;
-    cursor: not-allowed;
-  }
-  .white-key:active:not(.disabled), .black-key:active:not(.disabled) { transform: translateY(2px); }
-  .white-key.correct-flash { background: var(--good) !important; color: white; }
-  .white-key.wrong-flash { background: var(--bad) !important; color: white; }
-  .black-key.correct-flash { background: var(--good) !important; color: white; }
-  .black-key.wrong-flash { background: var(--bad) !important; color: white; }
-  .footer-note {
-    text-align: center;
-    color: var(--muted);
-    font-size: 0.75rem;
-    margin-top: 10px;
+  .black-key.disabled { background: var(--black-key-dim); color: #555; cursor: not-allowed; }
+  .white-key.pressed:not(.disabled) { background: #cfcdf7; transform: translateY(2px); }
+  .black-key.pressed:not(.disabled) { background: #4a428f; transform: translateY(2px); }
+  .white-key.correct-flash, .black-key.correct-flash { background: var(--good) !important; color: white; }
+  .white-key.wrong-flash, .black-key.wrong-flash { background: var(--bad) !important; color: white; }
+  .footer-note { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 10px; }
+  .kb-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 8px;
   }
   .reset-link {
     display: block;
     text-align: center;
     color: var(--muted);
     font-size: 0.75rem;
-    margin-top: 18px;
-    cursor: pointer;
-    text-decoration: underline;
+    margin: 18px auto 0;
+  }
+  @media (max-width: 420px) {
+    .segmented button { padding: 7px 9px; font-size: 0.78rem; }
+    .mode-tabs .segmented button { padding: 9px 12px; font-size: 0.84rem; }
+    .white-key kbd, .black-key kbd { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
   }
 </style>
 </head>
@@ -246,25 +367,54 @@
   <h1>Perfect Pitch Trainer</h1>
   <div class="subtitle">Listen, guess the note, build your ear.</div>
 
+  <div class="rank">
+    <div class="rank-top">
+      <span class="rank-name" id="rankName">Listener</span>
+      <span class="rank-xp" id="rankXp">0 XP</span>
+    </div>
+    <div class="bar"><div id="rankBar"></div></div>
+  </div>
+
   <div class="stats-row">
-    <div class="stat">
-      <div class="num" id="streakNum">0</div>
-      <div class="label">Current Streak</div>
-    </div>
-    <div class="stat">
-      <div class="num" id="bestNum">0</div>
-      <div class="label">Best Streak</div>
-    </div>
-    <div class="stat">
-      <div class="num" id="dailyNum">0</div>
-      <div class="label">Day Streak</div>
+    <div class="stat"><div class="num" id="streakNum">0</div><div class="label">Current Streak</div></div>
+    <div class="stat"><div class="num" id="bestNum">0</div><div class="label">Best Streak</div></div>
+    <div class="stat"><div class="num" id="dailyNum">0</div><div class="label">Day Streak</div></div>
+  </div>
+
+  <div class="mode-tabs">
+    <div class="segmented" id="modeGroup">
+      <button data-val="levels" class="active">Levels</button>
+      <button data-val="practice">Practice</button>
+      <button data-val="free">Free Play</button>
     </div>
   </div>
 
-  <div class="panel">
+  <!-- Level select -->
+  <div class="panel" id="levelSelect">
+    <p class="section-title">Choose a level</p>
+    <p class="section-sub">10 rounds, 3 hearts. Finish with hearts left to earn stars and unlock the next level.</p>
+    <div class="level-grid" id="levelGrid"></div>
+  </div>
+
+  <!-- Level result -->
+  <div class="panel result" id="levelResult" hidden>
+    <h2 id="resultTitle"></h2>
+    <div class="big-stars" id="resultStars"></div>
+    <p id="resultDetail"></p>
+    <div class="xp-gain" id="resultXp"></div>
+    <p class="rank-up" id="resultRank"></p>
+    <div class="result-actions">
+      <button class="secondary-btn" id="resultLevels">All levels</button>
+      <button class="secondary-btn" id="resultRetry">Retry</button>
+      <button class="primary-btn" id="resultNext">Next level ▶</button>
+    </div>
+  </div>
+
+  <!-- Practice settings -->
+  <div class="panel" id="practiceControls" hidden>
     <div class="controls">
       <div class="control-group">
-        <label class="title">Notes</label>
+        <span class="title">Notes</span>
         <div class="segmented" id="keyModeGroup">
           <button data-val="all" class="active">All Keys</button>
           <button data-val="white">White Keys</button>
@@ -272,130 +422,174 @@
         </div>
       </div>
       <div class="control-group">
-        <label class="title">Difficulty</label>
+        <span class="title">Difficulty</span>
         <div class="segmented" id="noteCountGroup">
           <button data-val="1" class="active">1 Note</button>
           <button data-val="2">2 Notes</button>
           <button data-val="3">3 Notes</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Quiz area (levels + practice) -->
+  <div class="panel play-area" id="playArea" hidden>
+    <div id="hud" hidden>
+      <div class="hud">
+        <div class="hud-title"><span id="hudName"></span><small id="hudDesc"></small></div>
+        <div class="hearts" id="hudHearts" aria-label="Hearts remaining"></div>
+      </div>
+      <div class="hud-bottom">
+        <span id="hudRound">Round 1/10</span>
+        <div class="bar"><div id="hudBar"></div></div>
+        <button class="link-btn" id="quitLevel">Quit</button>
+      </div>
+      <div style="height:18px"></div>
+    </div>
+    <button id="playBtn" class="primary-btn">▶ Play Pitch</button>
+    <div class="hint" id="progressHint"></div>
+    <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Keyboard -->
+  <div class="panel" id="keyboardPanel" hidden>
+    <div class="kb-options">
       <div class="control-group">
-        <label class="title">Sound</label>
+        <span class="title">Sound</span>
         <div class="segmented" id="soundGroup">
           <button data-val="synth" class="active">Synth</button>
           <button data-val="piano">Piano</button>
         </div>
       </div>
-      <div class="control-group">
-        <label class="title">Octave</label>
+      <div class="control-group" id="octaveControl">
+        <span class="title">Octave</span>
         <select id="octaveSelect">
           <option value="3">Low (C3–B3)</option>
           <option value="4" selected>Mid (C4–B4)</option>
           <option value="5">High (C5–B5)</option>
         </select>
       </div>
+      <div class="control-group">
+        <span class="title">Key sounds</span>
+        <div class="segmented" id="keySoundGroup">
+          <button data-val="on" class="active">On</button>
+          <button data-val="off">Off</button>
+        </div>
+      </div>
     </div>
-  </div>
-
-  <div class="panel play-area">
-    <button id="playBtn">▶ Play Pitch</button>
-    <div class="note-count-hint" id="progressHint"></div>
-    <div class="feedback" id="feedback"></div>
-  </div>
-
-  <div class="panel">
     <div class="keyboard" id="keyboard"></div>
-    <div class="footer-note">Click the key(s) you heard, in any order.</div>
+    <div class="footer-note" id="keyboardNote"></div>
   </div>
 
-  <div class="reset-link" id="resetStats">Reset all stats</div>
+  <button class="link-btn reset-link" id="resetStats">Reset all progress</button>
 </div>
 
 <script>
-(function() {
+(function () {
+  "use strict";
   const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
-  const WHITE_SET = new Set(["C","D","E","F","G","A","B"]);
-  const BLACK_SET = new Set(["C#","D#","F#","G#","A#"]);
+  const WHITES = ["C","D","E","F","G","A","B"];
+  const BLACKS = ["C#","D#","F#","G#","A#"];
+  const KEY_SHORTCUTS = { a:"C", w:"C#", s:"D", e:"D#", d:"E", f:"F", t:"F#", g:"G", y:"G#", h:"A", u:"A#", j:"B" };
+  const SHORTCUT_FOR = Object.fromEntries(Object.entries(KEY_SHORTCUTS).map(([k, n]) => [n, k.toUpperCase()]));
+
+  // ---------- Levels ----------
+  const ROUNDS_PER_LEVEL = 10;
+  const MAX_HEARTS = 3;
+  const LEVELS = [
+    { name: "First Steps",    desc: "C or G",                       notes: ["C","G"],                 count: 1, octaves: [4] },
+    { name: "Major Triad",    desc: "C, E, G",                      notes: ["C","E","G"],             count: 1, octaves: [4] },
+    { name: "Four Friends",   desc: "C, E, G, A",                   notes: ["C","E","G","A"],         count: 1, octaves: [4] },
+    { name: "Pentatonic",     desc: "C, D, E, G, A",                notes: ["C","D","E","G","A"],     count: 1, octaves: [4] },
+    { name: "White Keys",     desc: "All 7 white keys",             notes: WHITES,                    count: 1, octaves: [4] },
+    { name: "First Sharp",    desc: "White keys + F#",              notes: [...WHITES, "F#"],         count: 1, octaves: [4] },
+    { name: "Black Keys",     desc: "The 5 black keys",             notes: BLACKS,                    count: 1, octaves: [4] },
+    { name: "Chromatic",      desc: "All 12 notes",                 notes: NOTE_NAMES,                count: 1, octaves: [4] },
+    { name: "Octave Shift",   desc: "All 12 notes, any octave",     notes: NOTE_NAMES,                count: 1, octaves: [3, 4, 5] },
+    { name: "Pairs",          desc: "2 notes at once, white keys",  notes: WHITES,                    count: 2, octaves: [4] },
+    { name: "Hard Pairs",     desc: "2 notes at once, all keys",    notes: NOTE_NAMES,                count: 2, octaves: [4] },
+    { name: "Chords",         desc: "3 notes at once, white keys",  notes: WHITES,                    count: 3, octaves: [4] },
+    { name: "Hard Chords",    desc: "3 notes at once, all keys",    notes: NOTE_NAMES,                count: 3, octaves: [4] },
+    { name: "Perfect Pitch",  desc: "3 notes, all keys, any octave", notes: NOTE_NAMES,               count: 3, octaves: [3, 4, 5] }
+  ];
+  const RANKS = [
+    { xp: 0,    name: "Listener" },
+    { xp: 150,  name: "Hummer" },
+    { xp: 400,  name: "Tuner" },
+    { xp: 900,  name: "Chorister" },
+    { xp: 1800, name: "Soloist" },
+    { xp: 3200, name: "Virtuoso" },
+    { xp: 5500, name: "Maestro" }
+  ];
+
+  // ---------- Saved data ----------
+  const LS_STATS = "pitchTrainerStats_v1";
+  const LS_PROGRESS = "pitchTrainerProgress_v1";
+  const LS_PREFS = "pitchTrainerPrefs_v1";
+  const freshStats = () => ({ currentStreak: 0, bestStreak: 0, dailyStreak: 0, lastPracticeDate: null, totalCorrect: 0, totalAttempts: 0 });
+  const freshProgress = () => ({ xp: 0, stars: {} });
+
+  function load(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return Object.assign(fallback, JSON.parse(raw));
+    } catch (e) { /* storage blocked or corrupt: start fresh */ }
+    return fallback;
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+  }
+  let stats = load(LS_STATS, freshStats());
+  let progress = load(LS_PROGRESS, freshProgress());
+  const prefs = load(LS_PREFS, { mode: "levels", sound: "synth", keySounds: "on", octave: 4, keyMode: "all", noteCount: 1 });
 
   // ---------- State ----------
-  let state = {
-    keyMode: "all",
-    noteCount: 1,
-    sound: "synth",
-    octave: 4,
-    targetNotes: [],   // array of note names for current round e.g. ["C","E"]
-    guessedNotes: [],  // notes user has selected this round
-    isPlaying: false,
-    awaitingAnswer: false
+  const state = {
+    mode: prefs.mode,          // "levels" | "practice" | "free"
+    targetNotes: [],
+    roundOctave: 4,
+    guessedNotes: [],
+    phase: "idle",             // "idle" (not yet played) | "answering" | "done"
+    run: null                  // active level run: { index, round, hearts, correct, xp, streak }
   };
 
-  // ---------- LocalStorage ----------
-  const LS_KEY = "pitchTrainerStats_v1";
-  function loadStats() {
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return { currentStreak: 0, bestStreak: 0, dailyStreak: 0, lastPracticeDate: null, totalCorrect: 0, totalAttempts: 0 };
-  }
-  let stats = loadStats();
-  function saveStats() {
-    localStorage.setItem(LS_KEY, JSON.stringify(stats));
-  }
-  function todayStr() {
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Dates / streaks ----------
+  function dayStr(offset) {
     const d = new Date();
-    return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate();
-  }
-  function yesterdayStr() {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate();
+    d.setDate(d.getDate() + offset);
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
   }
   function registerPracticeToday() {
-    const today = todayStr();
-    if (stats.lastPracticeDate === today) return; // already counted today
-    if (stats.lastPracticeDate === yesterdayStr()) {
-      stats.dailyStreak += 1;
-    } else {
-      stats.dailyStreak = 1;
-    }
+    const today = dayStr(0);
+    if (stats.lastPracticeDate === today) return;
+    stats.dailyStreak = stats.lastPracticeDate === dayStr(-1) ? stats.dailyStreak + 1 : 1;
     stats.lastPracticeDate = today;
-    saveStats();
+  }
+  function rankFor(xp) {
+    let i = 0;
+    while (i + 1 < RANKS.length && xp >= RANKS[i + 1].xp) i++;
+    return i;
   }
   function renderStats() {
-    document.getElementById("streakNum").textContent = stats.currentStreak;
-    document.getElementById("bestNum").textContent = stats.bestStreak;
-    document.getElementById("dailyNum").textContent = stats.dailyStreak;
-  }
-  renderStats();
-
-  document.getElementById("resetStats").addEventListener("click", () => {
-    if (confirm("Reset all streaks and stats?")) {
-      stats = { currentStreak: 0, bestStreak: 0, dailyStreak: 0, lastPracticeDate: null, totalCorrect: 0, totalAttempts: 0 };
-      saveStats();
-      renderStats();
+    $("streakNum").textContent = stats.currentStreak;
+    $("bestNum").textContent = stats.bestStreak;
+    $("dailyNum").textContent = stats.dailyStreak;
+    const r = rankFor(progress.xp);
+    const next = RANKS[r + 1];
+    $("rankName").textContent = "Rank " + (r + 1) + " · " + RANKS[r].name;
+    if (next) {
+      $("rankXp").textContent = progress.xp + " / " + next.xp + " XP";
+      $("rankBar").style.width = Math.round(100 * (progress.xp - RANKS[r].xp) / (next.xp - RANKS[r].xp)) + "%";
+    } else {
+      $("rankXp").textContent = progress.xp + " XP · top rank";
+      $("rankBar").style.width = "100%";
     }
-  });
+  }
 
   // ---------- Audio ----------
-  let sampler = null;
-  let samplerLoaded = false;
-  function getSampler() {
-    if (sampler) return sampler;
-    sampler = new Tone.Sampler({
-      urls: {
-        C4: "C4.mp3", "D#4": "Ds4.mp3", "F#4": "Fs4.mp3", A4: "A4.mp3",
-        C3: "C3.mp3", "D#3": "Ds3.mp3", "F#3": "Fs3.mp3", A3: "A3.mp3",
-        C5: "C5.mp3", "D#5": "Ds5.mp3", "F#5": "Fs5.mp3", A5: "A5.mp3",
-        C6: "C6.mp3"
-      },
-      release: 1,
-      baseUrl: "https://tonejs.github.io/audio/salamander/",
-      onload: () => { samplerLoaded = true; }
-    }).toDestination();
-    return sampler;
-  }
-  let synth = null;
+  let sampler = null, samplerLoaded = false, synth = null;
   function getSynth() {
     if (!synth) {
       synth = new Tone.PolySynth(Tone.Synth, {
@@ -405,202 +599,390 @@
     }
     return synth;
   }
-
-  async function playNotes(noteNames, octave) {
-    await Tone.start();
-    const freqs = noteNames.map(n => n + octave);
-    if (state.sound === "piano") {
-      const s = getSampler();
+  function loadSampler() {
+    if (sampler) return;
+    sampler = new Tone.Sampler({
+      urls: {
+        C3: "C3.mp3", "D#3": "Ds3.mp3", "F#3": "Fs3.mp3", A3: "A3.mp3",
+        C4: "C4.mp3", "D#4": "Ds4.mp3", "F#4": "Fs4.mp3", A4: "A4.mp3",
+        C5: "C5.mp3", "D#5": "Ds5.mp3", "F#5": "Fs5.mp3", A5: "A5.mp3",
+        C6: "C6.mp3"
+      },
+      release: 1,
+      baseUrl: "https://tonejs.github.io/audio/salamander/",
+      onload: () => { samplerLoaded = true; }
+    }).toDestination();
+  }
+  // The piano samples load from the network; until they arrive (or if offline) use the synth.
+  function instrument() {
+    if (prefs.sound === "piano") {
+      loadSampler();
+      if (samplerLoaded) return sampler;
+    }
+    return getSynth();
+  }
+  async function playNotes(noteNames, octave, duration) {
+    try {
+      await Tone.start();
+      const inst = instrument();
       const now = Tone.now();
-      freqs.forEach((f, i) => s.triggerAttackRelease(f, "1.5", now + i * 0.05));
-    } else {
-      const s = getSynth();
-      const now = Tone.now();
-      freqs.forEach((f, i) => s.triggerAttackRelease(f, "1.5", now + i * 0.05));
+      noteNames.forEach((n, i) => inst.triggerAttackRelease(n + octave, duration || 1.5, now + i * 0.05));
+    } catch (e) {
+      console.error("Audio failed", e);
     }
   }
 
-  // ---------- Note pool ----------
-  function getAvailableNotes() {
-    if (state.keyMode === "white") return NOTE_NAMES.filter(n => WHITE_SET.has(n));
-    if (state.keyMode === "black") return NOTE_NAMES.filter(n => BLACK_SET.has(n));
-    return NOTE_NAMES.slice();
+  // ---------- Round setup ----------
+  function currentConfig() {
+    if (state.mode === "levels" && state.run) return LEVELS[state.run.index];
+    const notes = prefs.keyMode === "white" ? WHITES : prefs.keyMode === "black" ? BLACKS : NOTE_NAMES;
+    return { notes, count: prefs.noteCount, octaves: [prefs.octave] };
   }
-
-  function pickTargetNotes() {
-    const pool = getAvailableNotes();
-    const count = Math.min(state.noteCount, pool.length);
-    const shuffled = pool.slice().sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, count);
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
   }
-
-  // ---------- Round flow ----------
-  const playBtn = document.getElementById("playBtn");
-  const feedbackEl = document.getElementById("feedback");
-  const progressHint = document.getElementById("progressHint");
-
-  function startNewRound() {
-    state.targetNotes = pickTargetNotes();
+  function newRound() {
+    const cfg = currentConfig();
+    const previous = state.targetNotes.join();
+    let pick;
+    // avoid asking the exact same thing twice in a row when there is a choice
+    for (let tries = 0; tries < 5; tries++) {
+      pick = shuffle(cfg.notes).slice(0, Math.min(cfg.count, cfg.notes.length));
+      if (pick.slice().sort().join() !== previous) break;
+    }
+    state.targetNotes = pick.slice().sort();
+    state.roundOctave = cfg.octaves[Math.floor(Math.random() * cfg.octaves.length)];
     state.guessedNotes = [];
-    state.awaitingAnswer = false;
-    feedbackEl.textContent = "";
-    feedbackEl.className = "feedback";
+    state.phase = "idle";
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
     clearKeyFlashes();
-    updateProgressHint();
-    playBtn.textContent = "▶ Play Pitch";
-    playBtn.disabled = false;
+    updateHint();
+    $("playBtn").textContent = "▶ Play Pitch";
+    $("playBtn").disabled = false;
   }
-
-  function updateProgressHint() {
-    if (state.noteCount > 1) {
-      progressHint.textContent = `Identify all ${state.noteCount} notes (${state.guessedNotes.length}/${state.noteCount} selected)`;
+  function updateHint(text) {
+    const cfg = currentConfig();
+    if (text) { $("progressHint").textContent = text; return; }
+    if (state.phase !== "done" && cfg.count > 1) {
+      $("progressHint").textContent = "Find all " + cfg.count + " notes (" + state.guessedNotes.length + "/" + cfg.count + " selected)";
     } else {
-      progressHint.textContent = "";
+      $("progressHint").textContent = "";
     }
   }
-
   function clearKeyFlashes() {
-    document.querySelectorAll(".white-key, .black-key").forEach(k => {
-      k.classList.remove("correct-flash", "wrong-flash");
-    });
+    document.querySelectorAll(".white-key, .black-key").forEach(k => k.classList.remove("correct-flash", "wrong-flash"));
+  }
+  async function playTarget() {
+    const btn = $("playBtn");
+    btn.disabled = true;
+    await playNotes(state.targetNotes, state.roundOctave);
+    if (state.phase === "idle") state.phase = "answering";
+    btn.disabled = false;
+    if (state.phase === "answering") btn.textContent = "🔁 Replay";
+    updateHint();
   }
 
+  // ---------- Guessing ----------
   function handleGuess(noteName, keyEl) {
-    if (!state.awaitingAnswer) return;
     if (state.guessedNotes.includes(noteName)) return;
     state.guessedNotes.push(noteName);
-
-    const isCorrectNote = state.targetNotes.includes(noteName);
-    keyEl.classList.add(isCorrectNote ? "correct-flash" : "wrong-flash");
-
-    if (state.noteCount === 1) {
-      finishRound(isCorrectNote);
-      return;
-    }
-
-    updateProgressHint();
-
-    if (!isCorrectNote) {
-      finishRound(false);
-      return;
-    }
-
-    if (state.guessedNotes.length === state.targetNotes.length) {
-      const allCorrect = state.targetNotes.every(n => state.guessedNotes.includes(n));
-      finishRound(allCorrect);
-    }
+    const hit = state.targetNotes.includes(noteName);
+    keyEl.classList.add(hit ? "correct-flash" : "wrong-flash");
+    if (!hit) return finishRound(false);
+    if (state.guessedNotes.length === state.targetNotes.length) return finishRound(true);
+    updateHint();
   }
 
   function finishRound(correct) {
-    state.awaitingAnswer = false;
+    state.phase = "done";
     stats.totalAttempts += 1;
     registerPracticeToday();
+    const cfg = currentConfig();
+    const fb = $("feedback");
+    let xp = 0;
 
     if (correct) {
       stats.currentStreak += 1;
       stats.totalCorrect += 1;
-      if (stats.currentStreak > stats.bestStreak) stats.bestStreak = stats.currentStreak;
-      feedbackEl.textContent = "✓ Correct!";
-      feedbackEl.className = "feedback correct";
+      stats.bestStreak = Math.max(stats.bestStreak, stats.currentStreak);
+      if (state.run) {
+        state.run.correct += 1;
+        state.run.streak += 1;
+        xp = 10 * cfg.count + 2 * Math.min(state.run.streak - 1, 5);   // streak bonus inside a level
+      } else {
+        xp = 2 * cfg.count;                                            // practice gives a little XP
+      }
+      fb.textContent = "✓ Correct!  +" + xp + " XP";
+      fb.className = "feedback correct";
     } else {
       stats.currentStreak = 0;
-      const answer = state.targetNotes.join(", ");
-      feedbackEl.textContent = `✗ Not quite — it was ${answer}`;
-      feedbackEl.className = "feedback wrong";
-      // reveal remaining correct keys
+      if (state.run) { state.run.hearts -= 1; state.run.streak = 0; }
+      fb.textContent = "✗ Not quite. It was " + state.targetNotes.join(", ");
+      fb.className = "feedback wrong";
       state.targetNotes.forEach(n => {
-        const el = document.querySelector(`[data-note-key="${n}"]`);
+        const el = document.querySelector('[data-note-key="' + CSS.escape(n) + '"]');
         if (el) el.classList.add("correct-flash");
       });
     }
-    saveStats();
+    progress.xp += xp;
+    if (state.run) state.run.xp += xp;
+    save(LS_STATS, stats);
+    save(LS_PROGRESS, progress);
     renderStats();
-    playBtn.textContent = "Next ▶";
+    renderHud();
+    updateHint(prefs.keySounds === "on" ? "Tap any key to hear it and compare." : "");
+
+    const run = state.run;
+    if (run && (run.hearts <= 0 || run.round >= ROUNDS_PER_LEVEL)) {
+      $("playBtn").textContent = "See results ▶";
+    } else {
+      $("playBtn").textContent = "Next ▶";
+    }
   }
 
-  playBtn.addEventListener("click", async () => {
-    if (!state.awaitingAnswer && playBtn.textContent.includes("Next")) {
-      startNewRound();
-      return;
+  function advance() {
+    const run = state.run;
+    if (run) {
+      if (run.hearts <= 0 || run.round >= ROUNDS_PER_LEVEL) return finishLevel();
+      run.round += 1;
+      renderHud();
     }
-    playBtn.disabled = true;
-    await playNotes(state.targetNotes, state.octave);
-    state.awaitingAnswer = true;
-    playBtn.disabled = false;
-    playBtn.textContent = "🔁 Replay";
+    newRound();
+    playTarget();
+  }
+
+  $("playBtn").addEventListener("click", () => {
+    if (state.phase === "done") advance();
+    else playTarget();
   });
 
-  // ---------- Keyboard rendering ----------
-  const keyboardEl = document.getElementById("keyboard");
+  // ---------- Level runs ----------
+  function isUnlocked(i) { return i === 0 || (progress.stars[i - 1] || 0) >= 1; }
+  function starsHtml(n) {
+    let out = "";
+    for (let i = 0; i < 3; i++) out += '<span class="' + (i < n ? "star-on" : "star-off") + '">★</span>';
+    return out;
+  }
+  function renderLevelGrid() {
+    const grid = $("levelGrid");
+    grid.innerHTML = "";
+    const firstOpen = LEVELS.findIndex((_, i) => isUnlocked(i) && !(progress.stars[i] >= 1));
+    LEVELS.forEach((lv, i) => {
+      const open = isUnlocked(i);
+      const card = document.createElement("button");
+      card.className = "level-card" + (i === firstOpen ? " next" : "");
+      card.disabled = !open;
+      card.innerHTML =
+        '<div class="lv-num">Level ' + (i + 1) + (open ? "" : " · 🔒") + "</div>" +
+        '<div class="lv-name"></div><div class="lv-desc"></div>' +
+        '<div class="lv-stars">' + starsHtml(progress.stars[i] || 0) + "</div>";
+      card.querySelector(".lv-name").textContent = lv.name;
+      card.querySelector(".lv-desc").textContent = lv.desc;
+      card.setAttribute("aria-label", "Level " + (i + 1) + ", " + lv.name + (open ? "" : ", locked"));
+      if (open) card.addEventListener("click", () => startLevel(i));
+      grid.appendChild(card);
+    });
+  }
+  function startLevel(i) {
+    state.run = { index: i, round: 1, hearts: MAX_HEARTS, correct: 0, xp: 0, streak: 0, rankBefore: rankFor(progress.xp) };
+    state.targetNotes = [];
+    showScreen();
+    newRound();
+    playTarget();
+  }
+  function renderHud() {
+    const run = state.run;
+    $("hud").hidden = !run;
+    if (!run) return;
+    const lv = LEVELS[run.index];
+    $("hudName").textContent = "Level " + (run.index + 1) + " · " + lv.name;
+    $("hudDesc").textContent = lv.desc;
+    let hearts = "";
+    for (let i = 0; i < MAX_HEARTS; i++) hearts += '<span class="' + (i < run.hearts ? "" : "heart-off") + '">❤️</span>';
+    $("hudHearts").innerHTML = hearts;
+    $("hudRound").textContent = "Round " + run.round + "/" + ROUNDS_PER_LEVEL;
+    const done = run.round - (state.phase === "done" ? 0 : 1);
+    $("hudBar").style.width = (100 * done / ROUNDS_PER_LEVEL) + "%";
+  }
+  function finishLevel() {
+    const run = state.run;
+    const passed = run.hearts > 0;
+    const stars = passed ? run.hearts : 0;
+    let bonus = 0;
+    if (passed) {
+      bonus = 20 * stars;
+      progress.xp += bonus;
+      progress.stars[run.index] = Math.max(progress.stars[run.index] || 0, stars);
+      save(LS_PROGRESS, progress);
+    }
+    const lv = LEVELS[run.index];
+    $("resultTitle").textContent = passed ? "Level " + (run.index + 1) + " complete!" : "Out of hearts";
+    $("resultStars").innerHTML = starsHtml(stars);
+    $("resultDetail").textContent = lv.name + ": " + run.correct + " correct in " + run.round + " round" + (run.round === 1 ? "" : "s") + ".";
+    $("resultXp").textContent = "+" + (run.xp + bonus) + " XP" + (bonus ? " (includes " + bonus + " star bonus)" : "");
+    const rankNow = rankFor(progress.xp);
+    $("resultRank").textContent = rankNow > run.rankBefore ? "Rank up! You are now a " + RANKS[rankNow].name + "." : "";
+    const hasNext = passed && run.index + 1 < LEVELS.length;
+    $("resultNext").hidden = !hasNext;
+    $("resultNext").dataset.level = run.index + 1;
+    $("resultRetry").dataset.level = run.index;
+    $("resultRetry").className = hasNext ? "secondary-btn" : "primary-btn";
+    state.run = null;
+    state.phase = "idle";
+    renderStats();
+    showScreen("result");
+  }
+  $("resultNext").addEventListener("click", (e) => startLevel(+e.currentTarget.dataset.level));
+  $("resultRetry").addEventListener("click", (e) => startLevel(+e.currentTarget.dataset.level));
+  $("resultLevels").addEventListener("click", () => showScreen());
+  $("quitLevel").addEventListener("click", () => {
+    state.run = null;
+    state.phase = "idle";
+    showScreen();
+  });
+
+  // ---------- Keyboard ----------
   function renderKeyboard() {
-    keyboardEl.innerHTML = "";
+    const el = $("keyboard");
+    el.innerHTML = "";
     const inner = document.createElement("div");
     inner.className = "keys-inner";
-    const available = new Set(getAvailableNotes());
+    const available = new Set(state.mode === "free" ? NOTE_NAMES : currentConfig().notes);
+    const W = 44, B = 28;
 
-    const whiteNotes = NOTE_NAMES.filter(n => WHITE_SET.has(n));
-    const whiteKeyWidth = 40;
-
-    whiteNotes.forEach((n, i) => {
+    function makeKey(n, cls) {
       const key = document.createElement("div");
-      key.className = "white-key";
+      key.className = cls;
       key.dataset.noteKey = n;
-      key.style.left = (i * whiteKeyWidth) + "px";
-      key.textContent = n;
+      key.setAttribute("role", "button");
+      key.setAttribute("aria-label", n);
+      key.innerHTML = "<span></span><kbd></kbd>";
+      key.firstChild.textContent = n;
+      key.lastChild.textContent = SHORTCUT_FOR[n];
       if (!available.has(n)) key.classList.add("disabled");
-      else key.addEventListener("click", () => handleGuess(n, key));
+      key.addEventListener("pointerdown", (e) => { e.preventDefault(); pressKey(n); });
+      return key;
+    }
+    WHITES.forEach(n => inner.appendChild(makeKey(n, "white-key")));
+    const blackAfterWhite = { "C#": 0, "D#": 1, "F#": 3, "G#": 4, "A#": 5 };
+    BLACKS.forEach(n => {
+      const key = makeKey(n, "black-key");
+      key.style.left = ((blackAfterWhite[n] + 1) * W - B / 2) + "px";
       inner.appendChild(key);
     });
-
-    // black keys positioned relative to white keys
-    const blackPositions = { "C#": 0, "D#": 1, "F#": 3, "G#": 4, "A#": 5 };
-    Object.entries(blackPositions).forEach(([n, whiteIdx]) => {
-      const key = document.createElement("div");
-      key.className = "black-key";
-      key.dataset.noteKey = n;
-      key.style.left = (whiteIdx * whiteKeyWidth + whiteKeyWidth - 13) + "px";
-      key.textContent = n;
-      if (!available.has(n)) key.classList.add("disabled");
-      else key.addEventListener("click", () => handleGuess(n, key));
-      inner.appendChild(key);
-    });
-
-    inner.style.width = (whiteNotes.length * whiteKeyWidth) + "px";
-    keyboardEl.appendChild(inner);
+    inner.style.width = (WHITES.length * W) + "px";
+    el.appendChild(inner);
   }
 
-  // ---------- Controls wiring ----------
-  function wireSegmented(id, onChange) {
-    const group = document.getElementById(id);
-    group.querySelectorAll("button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        group.querySelectorAll("button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        onChange(btn.dataset.val);
-      });
-    });
+  function pressKey(n) {
+    const keyEl = document.querySelector('[data-note-key="' + CSS.escape(n) + '"]');
+    if (!keyEl || keyEl.classList.contains("disabled")) return;
+    keyEl.classList.add("pressed");
+    setTimeout(() => keyEl.classList.remove("pressed"), 160);
+
+    if (state.mode === "free") {
+      playNotes([n], prefs.octave, 0.9);
+      return;
+    }
+    if (state.phase === "answering") {
+      if (state.guessedNotes.includes(n)) return;
+      if (prefs.keySounds === "on") playNotes([n], state.roundOctave, 0.9);
+      handleGuess(n, keyEl);
+      return;
+    }
+    if (state.phase === "done") {
+      if (prefs.keySounds === "on") playNotes([n], state.roundOctave, 0.9);
+      return;
+    }
+    // Round not started: in a level, keys stay silent so they can't be used as a reference pitch.
+    if (state.run) updateHint("Press Play to hear the pitch first.");
+    else if (prefs.keySounds === "on") playNotes([n], state.roundOctave, 0.9);
   }
 
-  wireSegmented("keyModeGroup", (val) => {
-    state.keyMode = val;
+  document.addEventListener("keydown", (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+    const note = KEY_SHORTCUTS[e.key.toLowerCase()];
+    if (note && !$("keyboardPanel").hidden) {
+      pressKey(note);
+    } else if (e.key === " " && tag !== "BUTTON" && !$("playArea").hidden) {
+      e.preventDefault();
+      if (!$("playBtn").disabled) $("playBtn").click();
+    }
+  });
+
+  // ---------- Screens ----------
+  function showScreen(which) {
+    const mode = state.mode;
+    const inRun = mode === "levels" && !!state.run;
+    const result = which === "result";
+    $("levelSelect").hidden = !(mode === "levels" && !inRun && !result);
+    $("levelResult").hidden = !result;
+    $("practiceControls").hidden = mode !== "practice";
+    $("playArea").hidden = !(mode === "practice" || inRun);
+    $("keyboardPanel").hidden = !(mode === "practice" || mode === "free" || inRun);
+    $("octaveControl").hidden = inRun;
+    $("keyboardNote").textContent = mode === "free"
+      ? "Free play: tap the keys (or use your computer keyboard) to hear each note."
+      : "Tap the key(s) you heard, in any order. Space bar plays the pitch.";
+    if (!$("levelSelect").hidden) renderLevelGrid();
+    renderHud();
     renderKeyboard();
-    startNewRound();
+  }
+  function setMode(mode) {
+    state.mode = mode;
+    prefs.mode = mode;
+    save(LS_PREFS, prefs);
+    state.run = null;
+    state.targetNotes = [];
+    showScreen();
+    if (mode === "practice") newRound();
+  }
+
+  // ---------- Controls ----------
+  function wireSegmented(id, initial, onChange) {
+    const group = $(id);
+    const buttons = group.querySelectorAll("button");
+    const select = (val) => buttons.forEach(b => b.classList.toggle("active", b.dataset.val === String(val)));
+    select(initial);
+    buttons.forEach(btn => btn.addEventListener("click", () => {
+      select(btn.dataset.val);
+      onChange(btn.dataset.val);
+      save(LS_PREFS, prefs);
+    }));
+  }
+  wireSegmented("modeGroup", prefs.mode, setMode);
+  wireSegmented("keyModeGroup", prefs.keyMode, (v) => { prefs.keyMode = v; renderKeyboard(); newRound(); });
+  wireSegmented("noteCountGroup", prefs.noteCount, (v) => { prefs.noteCount = parseInt(v, 10); newRound(); });
+  wireSegmented("soundGroup", prefs.sound, (v) => { prefs.sound = v; if (v === "piano") loadSampler(); });
+  wireSegmented("keySoundGroup", prefs.keySounds, (v) => { prefs.keySounds = v; });
+  $("octaveSelect").value = String(prefs.octave);
+  $("octaveSelect").addEventListener("change", (e) => {
+    prefs.octave = parseInt(e.target.value, 10);
+    save(LS_PREFS, prefs);
+    if (state.mode === "practice") newRound();
   });
-  wireSegmented("noteCountGroup", (val) => {
-    state.noteCount = parseInt(val, 10);
-    startNewRound();
-  });
-  wireSegmented("soundGroup", (val) => {
-    state.sound = val;
-  });
-  document.getElementById("octaveSelect").addEventListener("change", (e) => {
-    state.octave = parseInt(e.target.value, 10);
-    startNewRound();
+  $("resetStats").addEventListener("click", () => {
+    if (!confirm("Reset all streaks, XP and level progress?")) return;
+    stats = freshStats();
+    progress = freshProgress();
+    save(LS_STATS, stats);
+    save(LS_PROGRESS, progress);
+    renderStats();
+    setMode(state.mode);
   });
 
   // ---------- Init ----------
-  renderKeyboard();
-  startNewRound();
+  if (prefs.sound === "piano") loadSampler();
+  renderStats();
+  setMode(["levels", "practice", "free"].includes(prefs.mode) ? prefs.mode : "levels");
 })();
 </script>
 </body>

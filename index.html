@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Perfect Pitch Trainer</title>
 <script src="Tone.js"></script>
+<script>
+  // If index.html was opened without Tone.js beside it, load the same version from a CDN.
+  if (!window.Tone) {
+    document.write('<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"><\/script>');
+  }
+</script>
 <style>
   :root {
     --bg: #0f1220;
@@ -153,6 +159,36 @@
   }
   #playBtn:active { transform: scale(0.97); }
   #playBtn:disabled { opacity: 0.5; cursor: default; }
+  .play-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  #refBtn {
+    background: var(--panel-2);
+    border: 2px solid var(--accent-2);
+    color: var(--accent-2);
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 14px 28px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  #refBtn:active { transform: scale(0.97); }
+  #giveUpBtn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  .white-key.ref-mark, .black-key.ref-mark { box-shadow: inset 0 -5px 0 var(--accent-2); }
   .feedback {
     min-height: 32px;
     text-align: center;
@@ -294,18 +330,39 @@
           <option value="5">High (C5–B5)</option>
         </select>
       </div>
+      <div class="control-group">
+        <label class="title">Reference Note</label>
+        <select id="refSelect">
+          <option value="C" selected>C</option>
+          <option value="C#">C#</option>
+          <option value="D">D</option>
+          <option value="D#">D#</option>
+          <option value="E">E</option>
+          <option value="F">F</option>
+          <option value="F#">F#</option>
+          <option value="G">G</option>
+          <option value="G#">G#</option>
+          <option value="A">A</option>
+          <option value="A#">A#</option>
+          <option value="B">B</option>
+        </select>
+      </div>
     </div>
   </div>
 
   <div class="panel play-area">
-    <button id="playBtn">▶ Play Pitch</button>
+    <div class="play-buttons">
+      <button id="refBtn">🎯 Reference: C</button>
+      <button id="playBtn">▶ Play Pitch</button>
+    </div>
     <div class="note-count-hint" id="progressHint"></div>
     <div class="feedback" id="feedback"></div>
+    <button id="giveUpBtn" hidden>Show answer</button>
   </div>
 
   <div class="panel">
     <div class="keyboard" id="keyboard"></div>
-    <div class="footer-note">Click the key(s) you heard, in any order.</div>
+    <div class="footer-note">Click the key(s) you heard, in any order. Every key plays its note, so a wrong guess lets you compare and try again.</div>
   </div>
 
   <div class="reset-link" id="resetStats">Reset all stats</div>
@@ -326,7 +383,9 @@
     targetNotes: [],   // array of note names for current round e.g. ["C","E"]
     guessedNotes: [],  // notes user has selected this round
     isPlaying: false,
-    awaitingAnswer: false
+    awaitingAnswer: false,
+    refNote: "C",          // reference note for relative pitch practice
+    missedThisRound: false // any wrong guess this round breaks the streak
   };
 
   // ---------- LocalStorage ----------
@@ -407,16 +466,28 @@
   }
 
   async function playNotes(noteNames, octave) {
-    await Tone.start();
-    const freqs = noteNames.map(n => n + octave);
-    if (state.sound === "piano") {
-      const s = getSampler();
+    try {
+      if (!window.Tone) throw new Error("the audio library (Tone.js) didn't load");
+      await Tone.start();
+      const freqs = noteNames.map(n => n + octave);
+      let s;
+      if (state.sound === "piano") {
+        s = getSampler();
+        if (!samplerLoaded) {
+          feedbackEl.textContent = "Loading piano sounds…";
+          feedbackEl.className = "feedback";
+          await Tone.loaded(); // piano samples download the first time
+          if (feedbackEl.textContent === "Loading piano sounds…") feedbackEl.textContent = "";
+        }
+      } else {
+        s = getSynth();
+      }
       const now = Tone.now();
       freqs.forEach((f, i) => s.triggerAttackRelease(f, "1.5", now + i * 0.05));
-    } else {
-      const s = getSynth();
-      const now = Tone.now();
-      freqs.forEach((f, i) => s.triggerAttackRelease(f, "1.5", now + i * 0.05));
+    } catch (e) {
+      feedbackEl.textContent = "⚠ Can't play sound: " + e.message;
+      feedbackEl.className = "feedback wrong";
+      console.error(e);
     }
   }
 
@@ -443,8 +514,10 @@
     state.targetNotes = pickTargetNotes();
     state.guessedNotes = [];
     state.awaitingAnswer = false;
+    state.missedThisRound = false;
     feedbackEl.textContent = "";
     feedbackEl.className = "feedback";
+    giveUpBtn.hidden = true;
     clearKeyFlashes();
     updateProgressHint();
     playBtn.textContent = "▶ Play Pitch";
@@ -466,48 +539,63 @@
   }
 
   function handleGuess(noteName, keyEl) {
+    // Every key plays its own note, so you can compare against what you heard.
+    playNotes([noteName], state.octave);
+
     if (!state.awaitingAnswer) return;
     if (state.guessedNotes.includes(noteName)) return;
-    state.guessedNotes.push(noteName);
 
-    const isCorrectNote = state.targetNotes.includes(noteName);
-    keyEl.classList.add(isCorrectNote ? "correct-flash" : "wrong-flash");
-
-    if (state.noteCount === 1) {
-      finishRound(isCorrectNote);
+    if (!state.targetNotes.includes(noteName)) {
+      // Wrong: flash red, break the streak, but keep the round open to retry.
+      if (!state.missedThisRound) {
+        state.missedThisRound = true;
+        stats.currentStreak = 0;
+        saveStats();
+        renderStats();
+      }
+      keyEl.classList.remove("wrong-flash");
+      void keyEl.offsetWidth; // restart the flash if clicked twice in a row
+      keyEl.classList.add("wrong-flash");
+      setTimeout(() => keyEl.classList.remove("wrong-flash"), 700);
+      feedbackEl.textContent = `✗ That was ${noteName} — try again`;
+      feedbackEl.className = "feedback wrong";
       return;
     }
 
+    // Correct note: keep it green.
+    state.guessedNotes.push(noteName);
+    keyEl.classList.add("correct-flash");
     updateProgressHint();
 
-    if (!isCorrectNote) {
-      finishRound(false);
-      return;
-    }
-
     if (state.guessedNotes.length === state.targetNotes.length) {
-      const allCorrect = state.targetNotes.every(n => state.guessedNotes.includes(n));
-      finishRound(allCorrect);
+      finishRound(true);
+    } else {
+      feedbackEl.textContent = `✓ ${noteName} is right — keep going`;
+      feedbackEl.className = "feedback correct";
     }
   }
 
-  function finishRound(correct) {
+  // solved = all notes found; false means the player clicked "Show answer".
+  function finishRound(solved) {
     state.awaitingAnswer = false;
+    giveUpBtn.hidden = true;
     stats.totalAttempts += 1;
     registerPracticeToday();
 
-    if (correct) {
+    if (solved && !state.missedThisRound) {
       stats.currentStreak += 1;
       stats.totalCorrect += 1;
       if (stats.currentStreak > stats.bestStreak) stats.bestStreak = stats.currentStreak;
       feedbackEl.textContent = "✓ Correct!";
       feedbackEl.className = "feedback correct";
+    } else if (solved) {
+      feedbackEl.textContent = "✓ Got it! (streak resets after a miss)";
+      feedbackEl.className = "feedback correct";
     } else {
       stats.currentStreak = 0;
       const answer = state.targetNotes.join(", ");
-      feedbackEl.textContent = `✗ Not quite — it was ${answer}`;
+      feedbackEl.textContent = `It was ${answer}`;
       feedbackEl.className = "feedback wrong";
-      // reveal remaining correct keys
       state.targetNotes.forEach(n => {
         const el = document.querySelector(`[data-note-key="${n}"]`);
         if (el) el.classList.add("correct-flash");
@@ -518,6 +606,26 @@
     playBtn.textContent = "Next ▶";
   }
 
+  // ---------- Reference note ----------
+  const refBtn = document.getElementById("refBtn");
+  const refSelect = document.getElementById("refSelect");
+  const giveUpBtn = document.getElementById("giveUpBtn");
+
+  function updateRefUI() {
+    refBtn.textContent = `🎯 Reference: ${state.refNote}`;
+    document.querySelectorAll(".ref-mark").forEach(k => k.classList.remove("ref-mark"));
+    const el = document.querySelector(`[data-note-key="${state.refNote}"]`);
+    if (el) el.classList.add("ref-mark");
+  }
+  refBtn.addEventListener("click", () => playNotes([state.refNote], state.octave));
+  refSelect.addEventListener("change", (e) => {
+    state.refNote = e.target.value;
+    updateRefUI();
+  });
+  giveUpBtn.addEventListener("click", () => {
+    if (state.awaitingAnswer) finishRound(false);
+  });
+
   playBtn.addEventListener("click", async () => {
     if (!state.awaitingAnswer && playBtn.textContent.includes("Next")) {
       startNewRound();
@@ -526,6 +634,7 @@
     playBtn.disabled = true;
     await playNotes(state.targetNotes, state.octave);
     state.awaitingAnswer = true;
+    giveUpBtn.hidden = false;
     playBtn.disabled = false;
     playBtn.textContent = "🔁 Replay";
   });
@@ -545,8 +654,7 @@
       const key = document.createElement("div");
       key.className = "white-key";
       key.dataset.noteKey = n;
-      key.style.left = (i * whiteKeyWidth) + "px";
-      key.textContent = n;
+      key.textContent = n; // white keys sit side by side via flexbox
       if (!available.has(n)) key.classList.add("disabled");
       else key.addEventListener("click", () => handleGuess(n, key));
       inner.appendChild(key);
@@ -567,6 +675,7 @@
 
     inner.style.width = (whiteNotes.length * whiteKeyWidth) + "px";
     keyboardEl.appendChild(inner);
+    updateRefUI();
   }
 
   // ---------- Controls wiring ----------
@@ -592,6 +701,7 @@
   });
   wireSegmented("soundGroup", (val) => {
     state.sound = val;
+    if (val === "piano") getSampler(); // start downloading samples right away
   });
   document.getElementById("octaveSelect").addEventListener("change", (e) => {
     state.octave = parseInt(e.target.value, 10);
